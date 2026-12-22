@@ -1,0 +1,11 @@
+{
+  "name": "focus-fray",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 2D attention-survival game with AI-generated interruptions and adaptive debriefs.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=18" }
+}

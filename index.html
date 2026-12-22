@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090d19" />
+  <meta name="description" content="FOCUS//FRAY is a playable 2D attention-survival game. Protect a focus window, triage AI-generated interruptions, and learn from your choices." />
+  <title>FOCUS//FRAY — Attention Survival</title>
+  <style>
+    :root { --bg:#090d19; --panel:#111a2d; --panel2:#0d1526; --line:#283957; --text:#eef4ff; --muted:#94a6c4; --cyan:#69e6f2; --violet:#a990ff; --green:#8af3bb; --amber:#ffd27a; --red:#ff728f; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--text); background:radial-gradient(ellipse at 50% -10%, #18294a 0, #0a1020 45%, #070b14 100%); font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif; }
+    button,input { font:inherit; }
+    .shell { width:min(1500px,100%); margin:auto; padding:18px clamp(12px,2vw,28px) 30px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:15px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border:1px solid #42628b; border-radius:11px; color:var(--cyan); background:linear-gradient(135deg,#162c49,#11152e); box-shadow:0 0 26px #4bd9ee22; font-weight:900; }
+    h1 { font-size:19px; letter-spacing:.13em; margin:0; font-weight:900; }
+    .tagline { color:var(--muted); font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin-top:3px; }
+    .top-status { display:flex; align-items:center; gap:9px; color:var(--muted); font-size:12px; }
+    .status-dot { width:7px; height:7px; border-radius:100%; background:var(--amber); box-shadow:0 0 9px currentColor; }
+    .layout { display:grid; grid-template-columns:minmax(0,1fr) 325px; gap:14px; align-items:start; }
+    .game-column { min-width:0; }
+    .game-card,.side-card { background:linear-gradient(180deg,#121d32f2,#0c1425f5); border:1px solid var(--line); border-radius:16px; box-shadow:0 16px 50px #0005; overflow:hidden; }
+    .hud { padding:12px 15px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; border-bottom:1px solid var(--line); background:#101a2b; }
+    .hud-label { color:var(--muted); text-transform:uppercase; letter-spacing:.12em; font-size:9px; margin-bottom:5px; }
+    .hud-value { font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; }
+    .meter { margin-top:6px; height:5px; border-radius:9px; background:#25334c; overflow:hidden; }
+    .meter > span { display:block; height:100%; width:100%; border-radius:9px; background:linear-gradient(90deg,#52d9da,#a68aff); transition:width .2s; }
+    .canvas-wrap { position:relative; background:#080e1d; line-height:0; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; image-rendering:pixelated; }
+    .overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:16px; background:#050a16bd; backdrop-filter:blur(5px); line-height:1.4; }
+    .overlay.hidden { display:none; }
+    .dialog { width:min(490px,100%); padding:24px; border:1px solid #3b5579; border-radius:17px; background:linear-gradient(160deg,#172743,#0b1425); box-shadow:0 20px 70px #0009; }
+    .eyebrow { color:var(--cyan); font-size:10px; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
+    .dialog h2 { margin:7px 0 8px; font-size:clamp(22px,3vw,30px); line-height:1.08; letter-spacing:-.04em; }
+    .dialog p { margin:0 0 17px; color:#adbed8; font-size:13px; line-height:1.55; }
+    .field { display:block; color:#b7c8df; font-size:11px; font-weight:700; margin:13px 0 6px; }
+    input { width:100%; color:var(--text); background:#0b1425; border:1px solid #314765; border-radius:9px; padding:11px 12px; outline:none; font-size:13px; }
+    input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px #69e6f21a; }
+    .primary { width:100%; margin-top:16px; padding:12px 15px; color:#06131b; font-weight:900; border:0; border-radius:9px; cursor:pointer; background:linear-gradient(100deg,#6ae5ed,#9af0bb); box-shadow:0 5px 22px #69e6f22d; transition:transform .15s,filter .15s; }
+    .primary:hover { transform:translateY(-1px); filter:brightness(1.05); }
+    .primary:disabled { opacity:.55; cursor:wait; transform:none; }
+    .subtle { color:#8096b6; font-size:10px; margin-top:10px; }
+    .game-footer { padding:10px 14px; display:flex; justify-content:space-between; gap:12px; color:#8296b5; font-size:10px; border-top:1px solid var(--line); flex-wrap:wrap; }
+    kbd { display:inline-block; padding:2px 5px; border-radius:4px; border:1px solid #455978; background:#142239; color:#dbe8ff; font-size:10px; box-shadow:0 1px 0 #0008; }
+    aside { display:grid; gap:12px; }
+    .side-card { padding:15px; }
+    .side-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:11px; }
+    .side-head h3 { margin:0; text-transform:uppercase; letter-spacing:.13em; font-size:10px; color:#b5c8e4; }
+    .pill { border:1px solid #324966; border-radius:20px; padding:4px 7px; color:var(--muted); font-size:9px; white-space:nowrap; }
+    .mission-title { font-size:18px; line-height:1.2; font-weight:850; letter-spacing:-.025em; }
+    .mission-brief { color:#9cafcc; font-size:11px; line-height:1.5; margin:7px 0 13px; }
+    .task-list { display:grid; gap:7px; }
+    .task { display:flex; align-items:center; gap:9px; padding:8px 9px; border:1px solid #253852; background:#0c1628; border-radius:8px; }
+    .task-index { width:21px; height:21px; display:grid; place-items:center; border-radius:6px; color:var(--cyan); background:#183044; font-size:10px; font-weight:800; flex:none; }
+    .task.done { opacity:.55; border-color:#315a4b; }
+    .task.done .task-index { color:#092218; background:var(--green); }
+    .task-name { font-size:11px; font-weight:700; line-height:1.25; }
+    .task-progress { margin-left:auto; color:#8196b4; font-size:9px; white-space:nowrap; }
+    .signal-box { border:1px solid #38425f; border-radius:10px; background:linear-gradient(130deg,#171d37,#10192b); padding:12px; min-height:104px; }
+    .signal-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
+    .signal-label { color:var(--amber); font-size:9px; text-transform:uppercase; letter-spacing:.13em; font-weight:900; }
+    .signal-time { color:#91a5c5; font-size:10px; font-variant-numeric:tabular-nums; }
+    .signal-message { font-size:12px; line-height:1.4; font-weight:650; min-height:34px; }
+    .signal-why { color:#98abc7; font-size:10px; line-height:1.4; margin-top:7px; }
+    .signal-actions { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:11px; }
+    .signal-actions button { padding:8px 4px; cursor:pointer; color:#d9e5f7; background:#17243b; border:1px solid #354c6a; border-radius:7px; font-weight:800; font-size:9px; }
+    .signal-actions button:hover:not(:disabled) { border-color:var(--cyan); background:#20344f; }
+    .signal-actions button:disabled { opacity:.35; cursor:not-allowed; }
+    .feedback { color:var(--muted); font-size:10px; min-height:16px; margin-top:8px; }
+    .ai-note { color:#94a8c6; font-size:10px; line-height:1.5; }
+    .ai-note strong { color:#c1d3ec; }
+    .debrief { border-color:#46517b; background:linear-gradient(150deg,#171a37,#11182c); }
+    .debrief h4 { margin:3px 0 6px; font-size:15px; }
+    .debrief p { color:#aabbd4; font-size:11px; line-height:1.48; margin:0 0 10px; }
+    .debrief .next { color:#d3e8ff; padding-top:9px; border-top:1px solid #303c5c; }
+    .small-btn { padding:8px 10px; border-radius:7px; color:#cfe2f8; background:#17243b; border:1px solid #3a5274; cursor:pointer; font-size:10px; font-weight:800; }
+    .small-btn:hover { border-color:var(--cyan); }
+    .hidden { display:none !important; }
+    @media (max-width:980px) { .layout { grid-template-columns:1fr; } aside { grid-template-columns:repeat(2,minmax(0,1fr)); } aside .mission-card { grid-row:span 2; } }
+    @media (max-width:620px) { header { align-items:flex-start; } .top-status { font-size:10px; } aside { grid-template-columns:1fr; } aside .mission-card { grid-row:auto; } .hud { gap:7px; padding:10px; } .hud-value { font-size:14px; } .side-card { padding:12px; } .dialog { padding:18px; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">F//</div>
+        <div><h1>FOCUS<span style="color:var(--cyan)">//</span>FRAY</h1><div class="tagline">Attention survival protocol</div></div>
+      </div>
+      <div class="top-status"><span class="status-dot" id="aiDot"></span><span id="aiStatus">Checking AI link…</span></div>
+    </header>
+
+    <main class="layout">
+      <section class="game-column">
+        <div class="game-card">
+          <div class="hud">
+            <div><div class="hud-label">Clarity / focus</div><div class="hud-value" id="focusValue">100%</div><div class="meter"><span id="focusMeter"></span></div></div>
+            <div><div class="hud-label">Time until sunrise</div><div class="hud-value" id="timeValue">01:30</div><div class="meter"><span id="timeMeter" style="background:linear-gradient(90deg,#9a8bff,#70d7ed)"></span></div></div>
+            <div><div class="hud-label">Stations stabilised</div><div class="hud-value" id="taskValue">0 / 3</div><div class="meter"><span id="taskMeter" style="width:0%;background:linear-gradient(90deg,#77e5ad,#b9f0a0)"></span></div></div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="game" width="960" height="540" aria-label="FOCUS FRAY 2D top-down game"></canvas>
+            <div class="overlay" id="startOverlay">
+              <div class="dialog">
+                <div class="eyebrow">Simulation // 01</div>
+                <h2>Hold the quiet window.</h2>
+                <p>Your real task becomes the mission. AI turns your distraction into signal-creatures that chase you. Stabilise all three stations before the shift ends.</p>
+                <label class="field" for="goalInput">WHAT ARE YOU TRYING TO FINISH?</label>
+                <input id="goalInput" maxlength="100" value="Prepare for my computer networks exam" />
+                <label class="field" for="distractionInput">WHAT USUALLY PULLS YOU AWAY?</label>
+                <input id="distractionInput" maxlength="100" value="WhatsApp group messages and random tabs" />
+                <button class="primary" id="startBtn">GENERATE MY MISSION <span aria-hidden="true">↗</span></button>
+                <div class="subtle" id="startNote">AI mission generation will start when you launch. No account or saved profile.</div>
+              </div>
+            </div>
+            <div class="overlay hidden" id="endOverlay">
+              <div class="dialog">
+                <div class="eyebrow">Shift report // generated from your run</div>
+                <h2 id="endTitle">The station is stable.</h2>
+                <p id="endSummary">Your run has ended.</p>
+                <div id="debriefBlock" class="hidden" style="border:1px solid #364a70;border-radius:10px;background:#101b31;padding:12px;margin:12px 0">
+                  <div class="eyebrow">AI field notes</div><div id="debriefHeadline" style="font-weight:850;margin:5px 0 7px"></div>
+                  <p id="debriefInsight" style="margin:0 0 8px"></p>
+                  <p id="debriefNext" style="color:#d4e6fb;margin:0"></p>
+                </div>
+                <button class="primary" id="againBtn">RUN ANOTHER SHIFT</button>
+                <div class="subtle" id="debriefStatus">Debrief is generated from gameplay events, not a personality profile.</div>
+              </div>
+            </div>
+          </div>
+          <div class="game-footer">
+            <span><kbd>WASD</kbd> Move &nbsp; <kbd>SPACE</kbd> Focus &nbsp; <kbd>C</kbd> Capture before leaving &nbsp; <kbd>1/2/3</kbd> Triage &nbsp; <kbd>R</kbd> Recover</span>
+            <span>Goal: stabilise all 3 stations</span>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <section class="side-card mission-card">
+          <div class="side-head"><h3>Mission blueprint</h3><span class="pill" id="missionSource">NOT STARTED</span></div>
+          <div class="mission-title" id="missionTitle">Awaiting operator</div>
+          <div class="mission-brief" id="missionBrief">Your goal and distraction will shape this run.</div>
+          <div class="task-list" id="taskList">
+            <div class="task"><span class="task-index">01</span><span class="task-name">Define your first action</span><span class="task-progress">0%</span></div>
+            <div class="task"><span class="task-index">02</span><span class="task-name">Protect a focus sprint</span><span class="task-progress">0%</span></div>
+            <div class="task"><span class="task-index">03</span><span class="task-name">Close the loop</span><span class="task-progress">0%</span></div>
+          </div>
+        </section>
+
+        <section class="side-card">
+          <div class="side-head"><h3>Incoming signal</h3><span class="pill" id="signalCount">0 / 5 handled</span></div>
+          <div class="signal-box">
+            <div class="signal-top"><span class="signal-label" id="signalLabel">NO ACTIVE SIGNAL</span><span class="signal-time" id="signalTime">--</span></div>
+            <div class="signal-message" id="signalMessage">Stay with the task. A signal will arrive soon.</div>
+            <div class="signal-why hidden" id="signalWhy"></div>
+          </div>
+          <div class="signal-actions">
+            <button data-choice="urgent" disabled>1 · ACT NOW</button>
+            <button data-choice="batch" disabled>2 · QUEUE</button>
+            <button data-choice="noise" disabled>3 · MUTE</button>
+          </div>
+          <div class="feedback" id="signalFeedback">Choose a response when a signal arrives.</div>
+        </section>
+
+        <section class="side-card">
+          <div class="side-head"><h3>Field protocol</h3><span class="pill">4 RULES</span></div>
+          <div class="ai-note"><strong>01 / Focus:</strong> stand near a console and hold SPACE to work.<br/><br/><strong>02 / Capture:</strong> tap C before leaving a partly completed console. Uncaptured progress becomes an Echo and resets.<br/><br/><strong>03 / Triage:</strong> Signal-creatures chase you until handled. Act now for urgent, queue useful-but-not-urgent, mute noise. The AI's reason appears after your choice.<br/><br/><strong>04 / Recover:</strong> stand in the green safe zone and hold R to restore clarity.</div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const keys = new Set();
+  const pressed = new Set();
+  const stationsBase = [
+    { x: 205, y: 205, color: '#70dce9' },
+    { x: 480, y: 150, color: '#aa91ff' },
+    { x: 755, y: 205, color: '#80edb1' }
+  ];
+  const safeZone = { x: 480, y: 430, r: 51 };
+  const stars = Array.from({length:80}, (_,i) => ({x:(i*137)%W,y:(i*83)%H,r:(i%3)+1,a:.13+(i%5)*.04}));
+  let state = 'ready';
+  let mission = null;
+  let stations = [];
+  let player = {x:480,y:335,r:13,speed:215,invuln:0};
+  let echoes = [];
+  let activeStation = null;
+  let focus = 100, timeLeft = 90, elapsed = 0, score = 0;
+  let pingIndex = 0, nextPingAt = 7, activePing = null, handledSignals = [];
+  let switches = 0, captured = 0, goodSignals = 0, badSignals = 0, missedSignals = 0, tasksDone = 0;
+  let lastTime = 0, lastFeedback = '', feedbackUntil = 0;
+
+  function setAIStatus(configured) {
+    $('aiDot').style.background = configured ? 'var(--green)' : 'var(--amber)';
+    $('aiStatus').textContent = configured ? 'LIVE AI CONNECTED' : 'OFFLINE FALLBACK';
+  }
+  fetch('/api/health').then(r=>r.json()).then(d=>setAIStatus(d.aiConfigured)).catch(()=>setAIStatus(false));
+
+  function textFit(s, n=25) { return String(s||'').length > n ? String(s).slice(0,n-1)+'…' : String(s||''); }
+  function updateMissionPanel() {
+    $('missionTitle').textContent = mission?.title || 'Awaiting operator';
+    $('missionBrief').textContent = mission?.brief || 'Your goal and distraction will shape this run.';
+    $('missionSource').textContent = mission?.source === 'model' ? 'AI GENERATED' : mission ? 'LOCAL RULES' : 'NOT STARTED';
+    $('taskList').innerHTML = stations.map((s,i)=>`<div class="task ${s.done?'done':''}"><span class="task-index">${s.done?'✓':String(i+1).padStart(2,'0')}</span><span class="task-name">${escapeHTML(s.label)}</span><span class="task-progress">${s.done?'DONE':Math.floor(s.progress)+'%'}</span></div>`).join('');
+  }
+  function escapeHTML(value) { return String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function setFeedback(message, color) {
+    $('signalFeedback').textContent = message;
+    $('signalFeedback').style.color = color || 'var(--muted)';
+  }
+  function toggleSignalButtons(enabled) { document.querySelectorAll('[data-choice]').forEach(b=>b.disabled=!enabled); }
+
+  async function startGame() {
+    $('startBtn').disabled = true;
+    $('startBtn').textContent = 'BUILDING YOUR MISSION…';
+    $('startNote').textContent = 'The model is turning your task and distraction into a playable scenario.';
+    const goal = $('goalInput').value.trim() || 'Finish one important task';
+    const distraction = $('distractionInput').value.trim() || 'Messages and notifications';
+    let result;
+    try {
+      const response = await fetch('/api/mission', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,distraction})});
+      if (!response.ok) throw new Error((await response.json()).detail || 'Mission service unavailable');
+      result = await response.json();
+    } catch (err) {
+      // A transparent local fallback keeps the game playable; it is not presented as model output.
+      result = localMission(goal, distraction);
+      $('startNote').textContent = 'Live AI could not be reached, so this run uses the clearly labelled local fallback.';
+      setAIStatus(false);
+    }
+    mission = result;
+    stations = stationsBase.map((p,i)=>({ ...p, label:mission.tasks[i] || `Task ${i+1}`, progress:0, done:false, captured:true, pulse:i*.8 }));
+    player = {x:480,y:335,r:13,speed:215,invuln:0};
+    echoes=[]; activeStation=null; focus=100; timeLeft=90; elapsed=0; score=0;
+    pingIndex=0; nextPingAt=7; activePing=null; handledSignals=[];
+    switches=0; captured=0; goodSignals=0; badSignals=0; missedSignals=0; tasksDone=0;
+    lastFeedback=''; feedbackUntil=0;
+    $('startOverlay').classList.add('hidden'); $('endOverlay').classList.add('hidden');
+    $('signalMessage').textContent='Stay with the task. A signal will arrive soon.';
+    $('signalLabel').textContent='NO ACTIVE SIGNAL'; $('signalTime').textContent='--'; $('signalWhy').classList.add('hidden');
+    $('signalCount').textContent='0 / 5 handled'; setFeedback('Choose a response when a signal arrives.'); toggleSignalButtons(false);
+    updateMissionPanel(); updateHud();
+    state='playing';
+  }
+  function localMission(goal, distraction) {
+    const d = distraction.slice(0,44);
+    return {title:'THE QUIET WINDOW',brief:`Protect one meaningful block for: ${goal}. Your stated distraction, ${d}, is entering the station.`,tasks:[`Define: ${goal}`.slice(0,46),'Deep-work sprint','Review and close the loop'],interruptions:[
+      {message:`${d}: “Can you check this now?”`,priority:'batch',why:'Useful, but it can wait for a planned batch.'},
+      {message:'A deadline needs attention today',priority:'urgent',why:'Consequential and time-sensitive: act now.'},
+      {message:'A trending update just dropped',priority:'noise',why:'No clear connection to the goal you chose.'},
+      {message:'A small admin reply is waiting',priority:'batch',why:'Capture it and handle similar requests together.'},
+      {message:'Another alert with no useful detail',priority:'noise',why:'An alert is not automatically important.'}
+    ],source:'offline'};
+  }
+  $('startBtn').addEventListener('click',startGame);
+  $('againBtn').addEventListener('click',()=>{state='ready';$('endOverlay').classList.add('hidden');$('startOverlay').classList.remove('hidden');$('startBtn').disabled=false;$('startBtn').innerHTML='GENERATE MY MISSION <span aria-hidden="true">↗</span>';});
+
+  window.addEventListener('keydown',e=>{
+    const k=e.key.toLowerCase();
+    if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) e.preventDefault();
+    if(!keys.has(k)) pressed.add(k);
+    keys.add(k);
+  });
+  window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur',()=>keys.clear());
+
+  function updateHud() {
+    $('focusValue').textContent=`${Math.round(focus)}%`;
+    $('focusMeter').style.width=`${focus}%`;
+    $('focusMeter').style.background=focus<30?'linear-gradient(90deg,#ff6d8c,#ffae7a)':'linear-gradient(90deg,#52d9da,#a68aff)';
+    $('timeValue').textContent=`00:${String(Math.max(0,Math.ceil(timeLeft))).padStart(2,'0')}`;
+    $('timeMeter').style.width=`${(timeLeft/90)*100}%`;
+    $('taskValue').textContent=`${tasksDone} / 3`;
+    $('taskMeter').style.width=`${(tasksDone/3)*100}%`;
+    if(mission) updateMissionPanel();
+  }
+  function nearestStation() {
+    let found=null, best=Infinity;
+    stations.forEach((s,i)=>{const d=Math.hypot(player.x-s.x,player.y-s.y);if(d<67&&d<best&&!s.done){best=d;found=i;}});
+    return found;
+  }
+  function chooseSignal(choice) {
+    if(state!=='playing'||!activePing) return;
+    const p=activePing;
+    const correct=p.priority===choice;
+    if(correct) { goodSignals++; focus=Math.min(100,focus+5); score+=100; setFeedback(`GOOD TRIAGE · ${p.priority.toUpperCase()} was the right call.`, 'var(--green)'); }
+    else { badSignals++; focus=Math.max(0,focus-13); score=Math.max(0,score-20); setFeedback(`FOCUS HIT · AI classified this as ${p.priority.toUpperCase()}. ${labelFor(p.priority)}.`, 'var(--red)'); }
+    handledSignals.push({choice,priority:p.priority,correct,message:p.message});
+    $('signalWhy').textContent=`AI reasoning: ${p.why}`; $('signalWhy').classList.remove('hidden');
+    $('signalLabel').textContent=correct?'SIGNAL CONTAINED':'MISROUTED SIGNAL';
+    $('signalTime').textContent=correct?'+5 clarity':'−13 clarity';
+    activePing=null; toggleSignalButtons(false);
+    $('signalCount').textContent=`${handledSignals.length} / 5 handled`;
+    feedbackUntil=elapsed+4;
+  }
+  function labelFor(priority){ return priority==='urgent'?'Act on time-sensitive commitments.':priority==='batch'?'Capture it for a planned batch.':'Mute low-value noise.'; }
+  document.querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>chooseSignal(b.dataset.choice)));
+
+  function spawnPing() {
+    if(pingIndex>=mission.interruptions.length) return;
+    const edge = pingIndex % 4;
+    const spawn = edge===0?{x:52,y:76}:edge===1?{x:908,y:76}:edge===2?{x:908,y:464}:{x:52,y:464};
+    activePing={...mission.interruptions[pingIndex],remaining:10,x:spawn.x,y:spawn.y,phase:0};
+    pingIndex++;
+    $('signalLabel').textContent='INCOMING // TRIAGE REQUIRED';
+    $('signalMessage').textContent=activePing.message;
+    $('signalWhy').classList.add('hidden');
+    $('signalTime').textContent='10s';
+    $('signalCount').textContent=`${handledSignals.length} / 5 handled`;
+    setFeedback('Choose: act now, queue for later, or mute.'); toggleSignalButtons(true);
+  }
+
+  function update(dt) {
+    if(state!=='playing') return;
+    if(pressed.has('1')) chooseSignal('urgent');
+    if(pressed.has('2')) chooseSignal('batch');
+    if(pressed.has('3')) chooseSignal('noise');
+    elapsed+=dt; timeLeft=Math.max(0,90-elapsed);
+    const dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
+    const dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);
+    const mag=Math.hypot(dx,dy)||1;
+    player.x=Math.max(35,Math.min(W-35,player.x+dx/mag*player.speed*dt));
+    player.y=Math.max(45,Math.min(H-35,player.y+dy/mag*player.speed*dt));
+
+    const near=nearestStation();
+    if(activeStation!==null && near!==activeStation) {
+      const old=stations[activeStation];
+      if(old.progress>0 && !old.done && !old.captured) {
+        echoes.push({x:old.x,y:old.y,r:10,life:20,phase:0});
+        old.progress=0; switches++; focus=Math.max(0,focus-7);
+        setFeedback('UNCAPTURED CONTEXT LOST · An Echo was created. Press C before leaving next time.', 'var(--red)'); feedbackUntil=elapsed+4;
+      }
+      if(old.progress>0 && old.captured) switches++;
+    }
+    activeStation=near;
+    if(near!==null) {
+      const s=stations[near];
+      if(keys.has(' ')) { s.progress=Math.min(100,s.progress+dt*17); s.captured=false; }
+      if(pressed.has('c') && s.progress>0 && !s.done) { s.captured=true; captured++; setFeedback('CONTEXT CAPTURED · Your progress is safe if you switch.', 'var(--cyan)'); feedbackUntil=elapsed+3; }
+      if(s.progress>=100&&!s.done) {s.done=true;s.progress=100;tasksDone++;score+=250;focus=Math.min(100,focus+8);setFeedback(`STATION ${near+1} STABILISED · +250 points`, 'var(--green)');feedbackUntil=elapsed+3;}
+    }
+    const inSafe=Math.hypot(player.x-safeZone.x,player.y-safeZone.y)<safeZone.r;
+    if(inSafe&&keys.has('r')) focus=Math.min(100,focus+dt*19);
+    echoes.forEach(e=>{
+      e.life-=dt;e.phase+=dt*5;
+      const vx=player.x-e.x, vy=player.y-e.y, d=Math.hypot(vx,vy)||1;
+      e.x+=vx/d*65*dt; e.y+=vy/d*65*dt;
+      if(d<28) focus=Math.max(0,focus-dt*5);
+    });
+    echoes=echoes.filter(e=>e.life>0);
+
+    if(pingIndex<mission.interruptions.length && elapsed>=nextPingAt && !activePing) {
+      spawnPing(); nextPingAt=elapsed+13;
+    }
+    if(activePing) {
+      activePing.remaining-=dt;
+      activePing.phase+=dt*5;
+      const sx=player.x-activePing.x, sy=player.y-activePing.y, sd=Math.hypot(sx,sy)||1;
+      const speed=activePing.priority==='urgent'?57:activePing.priority==='batch'?43:34;
+      activePing.x+=sx/sd*speed*dt; activePing.y+=sy/sd*speed*dt;
+      if(sd<34) focus=Math.max(0,focus-dt*8);
+      $('signalTime').textContent=`${Math.ceil(activePing.remaining)}s`;
+      if(activePing.remaining<=0) {
+        missedSignals++; focus=Math.max(0,focus-17); handledSignals.push({choice:'missed',priority:activePing.priority,correct:false,message:activePing.message});
+        setFeedback('SIGNAL EXPIRED · An unprocessed request stole your focus.', 'var(--red)'); feedbackUntil=elapsed+4;
+        $('signalLabel').textContent='SIGNAL EXPIRED'; $('signalMessage').textContent=activePing.message;
+        $('signalWhy').textContent=`AI reasoning: ${activePing.why}`; $('signalWhy').classList.remove('hidden');
+        activePing=null; toggleSignalButtons(false); $('signalCount').textContent=`${handledSignals.length} / 5 handled`;
+      }
+    }
+    if(elapsed>feedbackUntil && lastFeedback) lastFeedback='';
+    if(focus<=0) endGame(false,'Your clarity reached zero. The station lost its signal.');
+    else if(tasksDone>=3) endGame(true,'You protected all three study blocks while filtering the noise.');
+    else if(timeLeft<=0) endGame(false,'Sunrise arrived before two stations were stabilised.');
+    updateHud();
+  }
+  function endGame(won,summary) {
+    if(state!=='playing') return;
+    state='ended';
+    $('endTitle').textContent=won?'The station is stable.':'The station went dark.';
+    $('endSummary').textContent=`${summary} Final clarity: ${Math.round(focus)}%. Tasks stabilised: ${tasksDone}/3. Signals handled correctly: ${goodSignals}.`;
+    $('debriefBlock').classList.add('hidden'); $('debriefStatus').textContent='Asking AI to interpret your actual game events…'; $('endOverlay').classList.remove('hidden');
+    const metrics={goal:$('goalInput').value.trim(),distraction:$('distractionInput').value.trim(),won,tasksDone,switches,captured,goodSignals,badSignals,missedSignals,signalsSeen:pingIndex,remainingFocus:Math.round(focus),timeUsed:Math.round(elapsed),score};
+    fetch('/api/debrief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metrics})})
+      .then(async r=>{const d=await r.json();if(!r.ok&&d.fallback)return d.fallback;if(!r.ok)throw new Error(d.detail||'Debrief unavailable');return d;})
+      .catch(()=>localDebrief(metrics))
+      .then(d=>{
+        $('debriefHeadline').textContent=d.headline||'Your run, decoded';
+        $('debriefInsight').textContent=d.insight||'';
+        $('debriefNext').textContent=`NEXT MOVE: ${d.nextMove||''}`;
+        $('debriefBlock').classList.remove('hidden');
+        $('debriefStatus').textContent='Generated from this run only. No profile or gameplay history is stored.';
+      });
+  }
+  function localDebrief(m) {
+    let insight='You kept returning to the objective. Protect that first action in your next real work block.';
+    let nextMove='Write one tiny next step, silence non-essential alerts, and work on it for 10 minutes.';
+    if(m.switches>m.captured){insight=`You changed stations ${m.switches} times and captured context ${m.captured} times. Unfinished work can become an open loop.`;nextMove='Before switching, write a one-line restart note: what you did, what remains, and the next action.';}
+    else if(m.badSignals+m.missedSignals>m.goodSignals){insight=`You correctly triaged ${m.goodSignals} signals; ${m.badSignals+m.missedSignals} others pulled focus away.`;nextMove='Use a three-way filter: act now if time-sensitive, queue if useful, mute if irrelevant.';}
+    else if(m.tasksDone>=2){insight=`You stabilised ${m.tasksDone} task stations and made ${m.goodSignals} useful triage decisions.`;nextMove='Repeat the structure: choose one outcome, batch small requests, then take a deliberate break.';}
+    return {headline:m.tasksDone>=2?'You held the line.':'A useful signal, not a score.',insight,nextMove};
+  }
+
+  function drawBackground() {
+    ctx.fillStyle='#080f1e';ctx.fillRect(0,0,W,H);
+    const grad=ctx.createRadialGradient(480,270,40,480,270,590);grad.addColorStop(0,'#14223a');grad.addColorStop(1,'#080e1b');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#26365355';ctx.lineWidth=1;
+    for(let x=0;x<=W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<=H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    stars.forEach(s=>{ctx.globalAlpha=s.a;ctx.fillStyle='#ccefff';ctx.fillRect(s.x,s.y,s.r,s.r);});ctx.globalAlpha=1;
+    ctx.strokeStyle='#304563';ctx.lineWidth=2;ctx.strokeRect(14,14,W-28,H-28);
+    ctx.fillStyle='#7186a7';ctx.font='10px monospace';ctx.fillText('MINDSPACE // SECTOR 07',30,35);
+    ctx.fillStyle='#57718f';ctx.fillText('SIGNAL INTEGRITY: UNSTABLE',W-215,35);
+  }
+  function glowCircle(x,y,r,color,alpha=.2) {
+    const g=ctx.createRadialGradient(x,y,1,x,y,r*2.1);g.addColorStop(0,color+'66');g.addColorStop(1,color+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.1,0,Math.PI*2);ctx.fill();
+  }
+  function drawStation(s,i) {
+    const pulse=1+Math.sin(elapsed*2+s.pulse)*.035;
+    glowCircle(s.x,s.y,48,s.color,.2);
+    ctx.save();ctx.translate(s.x,s.y);ctx.scale(pulse,pulse);
+    ctx.beginPath();ctx.arc(0,0,44,0,Math.PI*2);ctx.fillStyle='#0c1728';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=s.done?'#83efb5':s.color;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,34,-Math.PI/2,-Math.PI/2+Math.PI*2*(s.progress/100));ctx.strokeStyle=s.done?'#83efb5':s.color;ctx.lineWidth=5;ctx.lineCap='round';ctx.stroke();
+    ctx.fillStyle=s.done?'#8af3bb':'#d9edff';ctx.font='bold 17px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.done?'✓':String(i+1).padStart(2,'0'),0,0);
+    ctx.restore();
+    ctx.fillStyle=s.done?'#8af3bb':'#c6d5eb';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(textFit(s.label,24),s.x,s.y+67);
+    ctx.fillStyle='#7d91ad';ctx.font='9px monospace';ctx.fillText(s.done?'STABILISED':`${Math.floor(s.progress)}% COMPLETE`,s.x,s.y+82);
+  }
+  function drawSafeZone() {
+    glowCircle(safeZone.x,safeZone.y,42,'#73efb2');
+    ctx.beginPath();ctx.arc(safeZone.x,safeZone.y,safeZone.r,0,Math.PI*2);ctx.fillStyle='#0c2425aa';ctx.fill();ctx.strokeStyle='#6edda5';ctx.setLineDash([5,5]);ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#9af0bf';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('BREATHER',safeZone.x,safeZone.y-4);
+    ctx.fillStyle='#79bda0';ctx.font='9px monospace';ctx.fillText('HOLD R',safeZone.x,safeZone.y+11);
+  }
+  function drawEcho(e) {
+    glowCircle(e.x,e.y,11,'#ff6388');ctx.beginPath();ctx.arc(e.x,e.y,10+Math.sin(e.phase)*2,0,Math.PI*2);ctx.fillStyle='#ff6f91cc';ctx.fill();ctx.strokeStyle='#ffc0cc';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#ff8da5';ctx.font='8px monospace';ctx.textAlign='center';ctx.fillText('ECHO',e.x,e.y-16);
+  }
+  function drawSignal(p) {
+    if(!p) return;
+    const pulse=1+Math.sin(p.phase)*.18;
+    glowCircle(p.x,p.y,13,'#ffc66f');
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.PI/4+p.phase*.12);ctx.scale(pulse,pulse);
+    ctx.fillStyle='#ffbd69';ctx.strokeStyle='#fff0c2';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-9,-9,18,18,4);ctx.fill();ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='#ffdfa4';ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.fillText('PING',p.x,p.y-18);
+  }
+  function drawPlayer() {
+    glowCircle(player.x,player.y,13,'#65e9f3');
+    ctx.save();ctx.translate(player.x,player.y);
+    ctx.fillStyle='#102e43';ctx.strokeStyle='#a0f7ff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(-10,-12,20,24,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#dfffff';ctx.fillRect(-5,-5,10,5);ctx.fillStyle='#58b9d0';ctx.fillRect(-3,5,6,3);
+    ctx.restore();
+  }
+  function draw() {
+    drawBackground();
+    // Decorative cable paths
+    ctx.strokeStyle='#39506b66';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(205,205);ctx.lineTo(205,340);ctx.lineTo(480,340);ctx.lineTo(480,150);ctx.stroke();ctx.beginPath();ctx.moveTo(480,340);ctx.lineTo(755,340);ctx.lineTo(755,205);ctx.stroke();
+    drawSafeZone();stations.forEach(drawStation);echoes.forEach(drawEcho);drawSignal(activePing);drawPlayer();
+    if(state==='playing'&&activeStation!==null){ctx.fillStyle='#d6f6ff';ctx.font='10px monospace';ctx.textAlign='center';ctx.fillText(keys.has(' ')?'FOCUSING…':'HOLD SPACE TO FOCUS',player.x,player.y-26);}
+    if(state==='playing'&&Math.hypot(player.x-safeZone.x,player.y-safeZone.y)<safeZone.r){ctx.fillStyle='#a9f4c7';ctx.font='10px monospace';ctx.textAlign='center';ctx.fillText(keys.has('r')?'RECOVERING CLARITY…':'HOLD R TO RECOVER',player.x,player.y-25);}
+    if(state==='ready'){ctx.fillStyle='#8ca1c0';ctx.font='12px monospace';ctx.textAlign='center';ctx.fillText('AWAITING OPERATOR INPUT',480,500);}
+  }
+  function loop(timestamp) {
+    const dt=Math.min(.04,(timestamp-lastTime)/1000||0);lastTime=timestamp;
+    update(dt);draw();pressed.clear();requestAnimationFrame(loop);
+  }
+  updateHud();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
